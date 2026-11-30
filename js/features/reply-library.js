@@ -361,6 +361,15 @@ function _renderModernToolbar() {
     }
     toolbar.style.display = '';
 
+    // modal 底部的「新增」按钮文字写死在 index.html 里，这里按子 tab 动态显形：
+    // 情绪词条点它会打开「批量添加情绪词条」弹窗，按钮直接叫「批量添加」更名副其实
+    const _addBtnEl = document.getElementById('add-custom-reply');
+    if (_addBtnEl) {
+        _addBtnEl.innerHTML = (currentMajorTab === 'atmosphere' && currentSubTab === 'emotions')
+            ? '<i class="fas fa-plus"></i> 批量添加'
+            : '<i class="fas fa-plus"></i> 新增';
+    }
+
     const disabledSet = _getDisabledItemsSet();
     const ctx = _getGroupCtx();
     // 筛选状态下「全选」只覆盖可见项，否则批量删除会连带删掉被筛掉的图
@@ -2931,7 +2940,8 @@ function initReplyLibraryListeners() {
             if (currentSubTab === 'stickers') {
                 _showStickerUploadGroupPicker(); return;
             }
-            if (currentSubTab === 'custom' || currentSubTab === 'pokes' || currentSubTab === 'statuses' || currentSubTab === 'period' || currentSubTab === 'emojis') {
+            // 新增 tab 记得同时登记到这里，否则会落到下面 prompt 兜底：什么都不写入却照样提示成功
+            if (currentSubTab === 'custom' || currentSubTab === 'pokes' || currentSubTab === 'statuses' || currentSubTab === 'period' || currentSubTab === 'emojis' || currentSubTab === 'emotions') {
                 _showBatchAddDialog(); return;
             }
             if (currentSubTab === 'surveyBank') {
