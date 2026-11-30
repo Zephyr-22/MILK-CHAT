@@ -455,7 +455,9 @@ const loadData = async () => {
             localforage.getItem(getStorageKey('customPeriodCare')),
             localforage.getItem(getStorageKey('myStickerGroups')),
             // 对方表情库分组：只能追加到末尾！下面 getVal 是按序号取值的，插中间会整体错位
-            localforage.getItem(getStorageKey('stickerGroups'))
+            localforage.getItem(getStorageKey('stickerGroups')),
+            // 情绪词条：同样只能追加到末尾，新键占 index 24
+            localforage.getItem(getStorageKey('customEmotions'))
         ]);
         const getVal = (index) => results[index].status === 'fulfilled' ? results[index].value : null;
 
@@ -483,6 +485,7 @@ const loadData = async () => {
         const savedPeriodCare = getVal(21);
         const savedMyStickerGroups = getVal(22);
         const savedStickerGroups = getVal(23);
+        const savedEmotions = getVal(24);
 
         if (savedPartnerPersonas) partnerPersonas = savedPartnerPersonas;
 
@@ -513,6 +516,7 @@ const loadData = async () => {
         else customIntros = CONSTANTS.WELCOME_ANIMATIONS.map(a => `${a.line1}|${a.line2}`);
 
         customPeriodCare = savedPeriodCare || [];  // 没有内置预设，用户没配置就是空数组
+        customEmotions = savedEmotions || [];      // 情绪词条同理，默认空数组
 
         if (savedMessages && Array.isArray(savedMessages)) {
             messages = savedMessages.map(m => ({
@@ -731,7 +735,8 @@ const LIBRARY_CONFIG = {
             { id: 'period', name: '经期', mode: 'list' },
             { id: 'redpacketBank', name: '红包祝福语', mode: 'list' },
             { id: 'mottos', name: '顶部格言', mode: 'list' },
-            { id: 'intros', name: '开场动画', mode: 'list' }
+            { id: 'intros', name: '开场动画', mode: 'list' },
+            { id: 'emotions', name: '情绪词条', mode: 'list' }
         ]
     }
 };
@@ -857,6 +862,7 @@ const saveData = async () => {
         { key: 'customThemes',           val: () => localforage.setItem(`${APP_PREFIX}customThemes`, customThemes) },
         { key: 'themeSchemes',           val: () => localforage.setItem(`${APP_PREFIX}themeSchemes`, themeSchemes) },
         { key: 'chatMessages',           val: () => localforage.setItem(getStorageKey('chatMessages'), messages) },
+        { key: 'customEmotions',         val: () => localforage.setItem(getStorageKey('customEmotions'), customEmotions) },
     ];
 
     // 头像从内存缓存读（不从 DOM 读，DOM 的 img.src 不可靠：可能是 blob URL、绝对路径或空字符串）
@@ -1426,6 +1432,14 @@ function createMessageFragment(msg, prevMsg, nextMsg, lastSenderRef) {
         bubbleWrap.appendChild(reactionBadge);
     }
 
+    // 情绪词条：挂在 contentWrapper 层（气泡与时间戳之间），不进 .message 内部
+    let emotionDiv = null;
+    if (msg.emotion && msg.type === 'normal' && msg.sender !== 'user') {
+        emotionDiv = document.createElement('div');
+        emotionDiv.className = 'message-emotion';
+        emotionDiv.textContent = msg.emotion;
+    }
+
     let metaHTML = '';
     if (showTimestamp) {
         const ts = new Date(msg.timestamp);
@@ -1472,9 +1486,9 @@ function createMessageFragment(msg, prevMsg, nextMsg, lastSenderRef) {
             }
         }
         metaDiv.innerHTML = metaHTML;
-        contentWrapper.append(actionsDiv, bubbleWrap, metaDiv);
+        contentWrapper.append(actionsDiv, bubbleWrap, ...(emotionDiv ? [emotionDiv] : []), metaDiv);
     } else {
-        contentWrapper.append(actionsDiv, bubbleWrap);
+        contentWrapper.append(actionsDiv, bubbleWrap, ...(emotionDiv ? [emotionDiv] : []));
     }
     wrapper.appendChild(contentWrapper);
     fragment.appendChild(wrapper);
@@ -2772,6 +2786,18 @@ if (partnerPersonas && partnerPersonas.length > 0 && Math.random() < 0.3) {
             let _speechOrd = 0;
             const _speechOrdinals = _slotSeq ? _slotSeq.map(s => (s === 'speech' ? _speechOrd++ : -1)) : null;
 
+            // ── 情绪词条：本轮先摇定一个「他愿不愿意露出情绪」的概率，整轮所有字卡共用 ──
+            //    两段均匀叠加成梯形（中间密、两端疏），落在 4.18% ~ 41.8%，中心 22.99%；
+            //    写法照抄「让他挑」的 _drawSubset，只是中心与半宽换成情绪区间并改用百分数。
+            //    整轮共用一个 p 才有段落感：这一轮要么整体偏愿意、要么整体偏沉默。
+            const _EMO_CENTER = 22.99;             // (4.18 + 41.8) / 2
+            const _EMO_SPREAD = 18.81;             // (41.8 - 4.18) / 2，即 ±18.81 个百分点
+            const _emoWide   = (Math.random() * 2 - 1) * (_EMO_SPREAD * 2 / 3);  // ±12.54
+            const _emoJitter = (Math.random() * 2 - 1) * (_EMO_SPREAD / 3);      // ±6.27
+            const emoChance  = _EMO_CENTER + _emoWide + _emoJitter;              // 4.18 ~ 41.8
+            const emoPool = (typeof customEmotions !== 'undefined' && Array.isArray(customEmotions))
+                ? customEmotions.filter(s => typeof s === 'string' && s.trim()) : [];
+
             for (let i = 0; i < _seqLen; i++) {
                 const _isActionSlot = !!_slotSeq && _slotSeq[i] === 'action';
                 // 动作紧接动作用 3~6s 短间隔（身体节奏）；其余衔接仍走 replyDelayMin~Max
@@ -2836,6 +2862,11 @@ if (partnerPersonas && partnerPersonas.length > 0 && Math.random() < 0.3) {
                         }
                     }
 
+                    // 情绪词条：用本轮摇定的概率独立判一次，命中才从池里抽一条写进消息。
+                    // 只在字卡消息这条路径上判定，贴纸 / 单独 emoji 等附加消息不参与。
+                    const emotionText = (emoPool.length && Math.random() * 100 < emoChance)
+                        ? emoPool[Math.floor(Math.random() * emoPool.length)].trim() : null;
+
                     addMessage({
                         id: Date.now() + i,
                         sender: settings.partnerName || '对方',
@@ -2847,6 +2878,7 @@ if (partnerPersonas && partnerPersonas.length > 0 && Math.random() < 0.3) {
                         replyTo: ((_slotSeq ? _speechOrdinals[i] === 0 : i === 0) && recentUserMsgs.length > 0 && Math.random() < 0.3)
                             ? (function(){ const m = recentUserMsgs[Math.floor(Math.random() * recentUserMsgs.length)]; return { id: m.id, text: m.text, sender: m.sender }; })()
                             : null,
+                        emotion: emotionText,
                         type: 'normal'
                     });
                     if (typeof window._sendPartnerNotification === 'function') {

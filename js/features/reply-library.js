@@ -213,6 +213,7 @@ function _renderListContentOnly() {
         else if (currentSubTab === 'mottos') itemsToRender = customMottos;
         else if (currentSubTab === 'intros') itemsToRender = customIntros;
         else if (currentSubTab === 'period') itemsToRender = customPeriodCare;
+        else if (currentSubTab === 'emotions') itemsToRender = customEmotions;
         else if (currentSubTab === 'surveyBank') {
             if (typeof window._surveyRenderBankTab === 'function') window._surveyRenderBankTab(list);
             return;
@@ -310,6 +311,7 @@ function renderReplyLibrary() {
         else if (currentSubTab === 'mottos') itemsToRender = customMottos;
         else if (currentSubTab === 'intros') itemsToRender = customIntros;
         else if (currentSubTab === 'period') itemsToRender = customPeriodCare;
+        else if (currentSubTab === 'emotions') itemsToRender = customEmotions;
         else if (currentSubTab === 'surveyBank') {
             if (typeof window._surveyRenderBankTab === 'function') window._surveyRenderBankTab(list);
             return;
@@ -1728,6 +1730,7 @@ function deleteItem(index) {
     else if (currentSubTab === 'mottos') customMottos.splice(index, 1);
     else if (currentSubTab === 'intros') customIntros.splice(index, 1);
     else if (currentSubTab === 'period') customPeriodCare.splice(index, 1);
+    else if (currentSubTab === 'emotions') customEmotions.splice(index, 1);
     if (item && ctx.groups) {
         ctx.groups.forEach(g => { if (g.items) g.items = g.items.filter(t => t !== item); });
     }
@@ -1762,6 +1765,7 @@ function editItem(index, oldText) {
     else if (currentSubTab === 'mottos') customMottos[index] = newText.trim();
     else if (currentSubTab === 'intros') customIntros[index] = newText.trim();
     else if (currentSubTab === 'period') customPeriodCare[index] = newText.trim();
+    else if (currentSubTab === 'emotions') customEmotions[index] = newText.trim();
     throttledSaveData();
     renderReplyLibrary();
 }
@@ -2722,6 +2726,8 @@ function _showBatchAddDialog() {
                 ? customStatuses.some(r => normalizeStringStrict(r) === norm)
                 : currentSubTab === 'period'
                 ? customPeriodCare.some(r => normalizeStringStrict(r) === norm)
+                : currentSubTab === 'emotions'
+                ? customEmotions.some(r => normalizeStringStrict(r) === norm)
                 : currentSubTab === 'emojis'
                 ? customEmojis.some(r => normalizeStringStrict(r) === norm)
                 : false;
@@ -2732,6 +2738,7 @@ function _showBatchAddDialog() {
             else if (currentSubTab === 'emojis') customEmojis.push(val);
             else if (currentSubTab === 'mottos') customMottos.push(val);
             else if (currentSubTab === 'period') customPeriodCare.push(val);
+            else if (currentSubTab === 'emotions') customEmotions.push(val);
             added++;
         });
         if (_selectedGroupIdx >= 0 && newItems.length > 0 && groups) {
@@ -2967,7 +2974,7 @@ function initReplyLibraryListeners() {
 }
 
 function getCategoryName(tabId) {
-    return { custom: '回复', pokes: '拍一拍', statuses: '状态', mottos: '格言', intros: '开场语', period: '相关字卡', emojis: 'Emoji' }[tabId] || '内容';
+    return { custom: '回复', pokes: '拍一拍', statuses: '状态', mottos: '格言', intros: '开场语', period: '相关字卡', emojis: 'Emoji', emotions: '情绪词条' }[tabId] || '内容';
 }
 
 function updateTabUI() {

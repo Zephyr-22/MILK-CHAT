@@ -39,6 +39,7 @@
         let customMottos = [];
         let customIntros = [];
         let customPeriodCare = [];  // 经期关心话术——氛围感配置里的新分类，不分组
+        let customEmotions = [];   // 情绪词条——字卡气泡下方偶尔显示，纯字符串数组，不分组
         let currentMajorTab = 'reply'; 
         let currentSubTab = 'custom';  
         let currentReplyTab = 'custom';

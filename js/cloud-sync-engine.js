@@ -52,7 +52,7 @@
         'envelopeData', 'pending_envelope',
         // 回复 / 氛围
         'customReplies', 'customPokes', 'customStatuses', 'customMottos',
-        'customIntros', 'customEmojis', 'customPeriodCare',
+        'customIntros', 'customEmojis', 'customPeriodCare', 'customEmotions',
         'customReplyGroups', 'customPokeGroups', 'customStatusGroups',
         // 经期记录（日历标记、每日打卡、梦角留言状态）
         'periodData',
